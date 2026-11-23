@@ -10,6 +10,7 @@ Information Assurance semester project. Environment setup and the first isolated
 - [Nessus report import](NESSUS_IMPORT.md)
 - [NIST CSF 2.0 mapping review](NIST_MAPPING.md)
 - [Nmap discovery and correlation](NMAP_MODULE.md)
+- [Controlled validation with Metasploit](VALIDATION.md)
 
 Start the local dashboard from PowerShell:
 

@@ -35,6 +35,7 @@
     .badge { display:inline-block; border-radius:99px; padding:3px 9px; font-weight:700; font-size:11px; color:white; background:var(--tone); letter-spacing:.2px; }
     .badge.CRITICAL { --tone:#8e243c; } .badge.HIGH { --tone:#c23b42; } .badge.MEDIUM { --tone:#c46a12; } .badge.LOW { --tone:#8d7016; } .badge.INFO { --tone:#3d7198; }
     .badge.priority-critical { --tone:#8e243c; } .badge.priority-high { --tone:#c23b42; } .badge.priority-moderate { --tone:#8d7016; } .badge.priority-low { --tone:#3d7198; }
+    .badge.validated { --tone:#1f6f43; }
     .mono { font-variant-numeric:tabular-nums; white-space:nowrap; } .muted { color:var(--muted); }
     .method { padding:13px 16px; margin:14px 0; background:#fff; border:1px solid var(--line); border-left:3px solid var(--blue); border-radius:8px; color:var(--muted); }
     .nist-list { min-width:190px; font-size:12px; color:#000; } .nist-list span { display:block; margin-bottom:4px; } .nist-list strong { color:#000; } .nist-list summary, .nist-list small { color:#000; }
@@ -76,6 +77,16 @@
       <div class="card {{ css }}"><label>{{ sev }}</label><strong>{{ counts.get(sev,0) }}</strong></div>
       {% endfor %}
     </section>
+    {% if report.validation_run %}
+    {% set vcount = report.validation_run.results|selectattr('status','equalto','validated')|list|length %}
+    <section class="panel inventory">
+      <div class="panelhead"><h2>Controlled Validation <span class="muted">({{ vcount }} confirmed by exploitation)</span></h2><span>{{ report.validation_run.tool }} · {{ report.validation_run.run_at[:16]|replace('T',' ') }} UTC</span></div>
+      <div class="tablewrap"><table><thead><tr><th>Confirmed vulnerability</th><th>CVE</th><th>Port</th><th>Metasploit module</th><th>Access gained</th><th>Proof (command output)</th></tr></thead><tbody>
+        {% for r in report.validation_run.results %}<tr><td>{{ r.title }} {% if r.status == 'validated' %}<span class="badge validated">✓</span>{% endif %}</td><td class="mono">{{ r.cve or '—' }}</td><td class="mono">{{ r.protocol }}/{{ r.port }}</td><td class="mono">{{ r.module }}</td><td>{% if r.access %}<span class="badge {{ 'CRITICAL' if r.access=='root' else 'HIGH' }}">{{ r.access }}</span>{% else %}<span class="muted">{{ r.status }}</span>{% endif %}</td><td class="mono" style="font-size:12px">{{ r.proof or '—' }}</td></tr>{% endfor %}
+      </tbody></table></div>
+      <div style="padding:10px 18px;font-size:13px">These exploits ran read-only commands only ({{ report.validation_run.note.split('Proof command: ')[-1] }}); no target data was changed. None was individually flagged in the Nessus findings, so validation adds coverage beyond the scanner.</div>
+    </section>
+    {% endif %}
     {% if report.services %}
     {% set corr = report.correlation or {} %}
     {% if corr.assets %}
@@ -89,7 +100,7 @@
     <section class="panel inventory">
       <div class="panelhead"><h2>Discovered Services &amp; Ports <span class="muted">({{ report.services|length }})</span></h2>{% if corr.nmap_scan %}<span>Nessus + Nmap ({{ corr.nmap_scan.scan_start }}): {{ corr.counts.both }} matched · {{ corr.counts.nessus_only }} Nessus only · {{ corr.counts.nmap_only }} Nmap only</span>{% endif %}</div>
       <div class="tablewrap"><table><thead><tr><th>Port</th><th>Protocol</th><th>Service</th>{% if corr.nmap_scan %}<th>Version (Nmap)</th><th>Seen by</th>{% endif %}<th>Findings</th></tr></thead><tbody>
-        {% for item in report.services %}<tr><td class="mono">{{ item.port }}</td><td>{{ item.protocol|upper }}</td><td>{{ item.service or '—' }}{% if item.service_source and item.service_source != 'nessus' %}<div class="muted" style="font-size:12px" title="{{ item.service_evidence or '' }}">{{ item.service_source_label }}</div>{% endif %}</td>{% if corr.nmap_scan %}<td>{{ item.nmap_version or '—' }}</td><td>{{ item.seen_by }}</td>{% endif %}<td class="mono">{{ item.finding_count if item.finding_count is defined else '—' }}</td></tr>{% endfor %}
+        {% for item in report.services %}<tr><td class="mono">{{ item.port }}</td><td>{{ item.protocol|upper }}</td><td>{{ item.service or '—' }}{% if item.exploited %} <span class="badge validated" title="Exploited during controlled validation">exploited</span>{% endif %}{% if item.service_source and item.service_source != 'nessus' %}<div class="muted" style="font-size:12px" title="{{ item.service_evidence or '' }}">{{ item.service_source_label }}</div>{% endif %}</td>{% if corr.nmap_scan %}<td>{{ item.nmap_version or '—' }}</td><td>{{ item.seen_by }}</td>{% endif %}<td class="mono">{{ item.finding_count if item.finding_count is defined else '—' }}</td></tr>{% endfor %}
       </tbody></table></div>
     </section>
     {% endif %}
@@ -106,7 +117,7 @@
         {% for finding in findings %}<tr>
           <td><span class="badge priority-{{ finding.priority_band|lower }}">{{ finding.priority_band }} · {{ finding.priority_score }}</span><div class="muted" style="font-size:11px;margin-top:4px">{{ finding.priority_basis }}</div></td>
           <td><span class="badge {{ finding.severity }}">{{ finding.severity }}</span></td>
-          <td>{{ finding.name }}{% if finding.plugin_output %}<details><summary>Evidence</summary><small>{{ finding.plugin_output }}</small></details>{% endif %}</td>
+          <td>{{ finding.name }}{% if finding.validation %} <span class="badge validated" title="Confirmed by {{ finding.validation.module }}">✓ Validated</span>{% endif %}{% if finding.plugin_output %}<details><summary>Evidence</summary><small>{{ finding.plugin_output }}</small></details>{% endif %}{% if finding.validation %}<details><summary>Validation</summary><small>{{ finding.validation.title }} — {{ finding.validation.module }}{% if finding.validation.proof %}<br>{{ finding.validation.proof }}{% endif %}</small></details>{% endif %}</td>
           <td class="mono">{{ finding.asset_host or '—' }}</td>
           <td class="mono">{% if finding.affected %}{% for a in finding.affected %}<div>{{ a.protocol }}/{{ a.port or 0 }}{% if a.service %} {{ a.service }}{% endif %}</div>{% endfor %}{% elif finding.port %}{{ finding.protocol or '' }}/{{ finding.port }}{% if finding.service %} {{ finding.service }}{% endif %}{% else %}—{% endif %}</td>
           <td class="mono">{{ finding.plugin_id }}</td>

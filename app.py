@@ -12,7 +12,8 @@ import re
 from flask import Flask, abort, make_response, render_template, request
 
 from correlation import correlate, load_nmap_scans
-from risk_analysis import NIST_CSF_REFERENCE, enrich_report
+from risk_analysis import NIST_CSF_REFERENCE, apply_context, enrich_report
+from validation import apply_validation, load_validations
 
 ROOT = Path(__file__).resolve().parent
 IMPORTS = ROOT / "data" / "imports"
@@ -54,10 +55,18 @@ def load_reports() -> list[dict]:
     reports.sort(key=scan_time, reverse=True)
     # Merge the newest Nmap results for the same host into each scan's service inventory.
     nmap_scans = load_nmap_scans()
+    validations = load_validations()
     for report in reports:
         correlation = correlate(report, nmap_scans)
         report["services"] = correlation.pop("services")
         report["correlation"] = correlation
+        # Attach Metasploit validation, then fold it into each finding's priority.
+        report["validation_run"] = apply_validation(report, validations)
+        for finding in report["findings"]:
+            apply_context(finding)
+        run = report.get("validation_run") or {}
+        report["validated_count"] = sum(
+            1 for r in run.get("results", []) if r.get("status") == "validated")
     # Number scans of the same target oldest-first: "Metasploitable2-Basic-1", "-2", ...
     # The list is newest-first, so count from the end.
     totals: dict[str, int] = {}
@@ -165,8 +174,8 @@ def export_csv():
     writer = csv.writer(buffer)
     writer.writerow([
         "host", "severity", "priority_score", "priority_band", "priority_basis", "cvss_v3", "cvss_v2",
-        "plugin_id", "name", "protocol", "port", "service", "nist_csf_suggestions",
-        "synopsis", "solution",
+        "plugin_id", "name", "protocol", "port", "service", "validated", "validation_module",
+        "nist_csf_suggestions", "synopsis", "solution",
     ])
     for finding in ordered_findings(report):
         nist = "; ".join(f"{item['code']} {item['category']}" for item in finding.get("nist_csf_suggestions", []))
@@ -179,8 +188,9 @@ def export_csv():
                 "" if finding.get("cvss_v3") is None else finding["cvss_v3"],
                 "" if finding.get("cvss_v2") is None else finding["cvss_v2"],
                 finding.get("plugin_id"), finding.get("name"), place.get("protocol") or "",
-                place.get("port") or "", place.get("service") or "", nist,
-                finding.get("synopsis") or "", finding.get("solution") or "",
+                place.get("port") or "", place.get("service") or "",
+                "yes" if finding.get("validation") else "", (finding.get("validation") or {}).get("module", ""),
+                nist, finding.get("synopsis") or "", finding.get("solution") or "",
             ])
     response = make_response("﻿" + buffer.getvalue())  # BOM so Excel reads UTF-8
     response.headers["Content-Type"] = "text/csv; charset=utf-8"

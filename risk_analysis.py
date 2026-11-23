@@ -183,6 +183,37 @@ def nist_suggestions(plugin_id: str, name: str, severity: str) -> list[dict[str,
     ]
 
 
+VALIDATION_BONUS = 15  # points added when a finding is confirmed by exploitation
+
+
+def priority_band(score: float) -> str:
+    if score >= 90:
+        return "Critical"
+    if score >= 70:
+        return "High"
+    if score >= 40:
+        return "Moderate"
+    return "Low"
+
+
+def apply_context(finding: dict[str, Any]) -> dict[str, Any]:
+    """Fold validation status into the priority (proposal: severity + exposure + validation).
+
+    Call after validation has been attached. A validated finding gains
+    VALIDATION_BONUS points (capped at 100) and its basis records the proof, so
+    confirmed-exploitable issues rank above equally scored but unproven ones.
+    """
+    base = finding.get("priority_base", finding.get("priority_score", 0))
+    validated = (finding.get("validation") or {}).get("status") == "validated"
+    score = min(100, base + VALIDATION_BONUS) if validated else base
+    finding["priority_score"] = score
+    finding["priority_band"] = priority_band(score)
+    if validated:
+        basis = finding.get("priority_basis", "")
+        finding["priority_basis"] = f"{basis} + validated (+{VALIDATION_BONUS})"
+    return finding
+
+
 def analyze_finding(finding: dict[str, Any]) -> dict[str, Any]:
     """Add a reproducible 0-100 priority indicator without changing CVSS."""
     result = dict(finding)
@@ -197,17 +228,9 @@ def analyze_finding(finding: dict[str, Any]) -> dict[str, Any]:
         score = {"CRITICAL": 95, "HIGH": 80, "MEDIUM": 55, "LOW": 25, "INFO": 0}.get(severity, 0)
         basis = "Severity estimate (CVSS unavailable)"
 
-    if score >= 90:
-        band = "Critical"
-    elif score >= 70:
-        band = "High"
-    elif score >= 40:
-        band = "Moderate"
-    else:
-        band = "Low"
-
+    result["priority_base"] = score
     result["priority_score"] = score
-    result["priority_band"] = band
+    result["priority_band"] = priority_band(score)
     result["priority_basis"] = basis
     result["nist_csf_suggestions"] = nist_suggestions(
         str(result.get("plugin_id", "")), str(result.get("name", "")), str(result.get("severity", "INFO"))
