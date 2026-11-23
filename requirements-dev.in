@@ -1,0 +1,8 @@
+-r requirements.in
+pytest>=8.4,<10
+# Build the cloud-init configuration ISO for the local Nessus VM.
+pycdlib>=1.22,<2
+# SSH provisioning and diagnostics for the vendor GNS3 appliance.
+paramiko>=3.5,<5
+# Read the pfSense installer's supported serial console.
+pyte>=0.8,<1

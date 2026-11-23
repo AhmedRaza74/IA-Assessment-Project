@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assessment Report – {{ report.display_name }}</title>
+  <style>
+    :root { color-scheme: light; --ink:#000; --muted:#000; --line:#dfe5eb; --blue:#000; --navy:#0e1c2e; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#eef1f4; color:var(--ink); font:14px/1.55 "Segoe UI",Arial,sans-serif; }
+    .toolbar { position:sticky; top:0; z-index:2; display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; padding:10px 16px; background:var(--navy); }
+    .toolbar a, .toolbar button { font:inherit; font-size:13px; padding:7px 12px; border-radius:6px; border:1px solid #ffffff40; background:transparent; color:#fff; cursor:pointer; text-decoration:none; }
+    .toolbar .primary { background:#fff; color:var(--navy); border-color:#fff; }
+    article { max-width:980px; margin:24px auto; padding:44px 52px; background:#fff; border:1px solid var(--line); border-radius:6px; }
+    h1 { font-size:26px; margin:0 0 4px; letter-spacing:-.2px; }
+    h2 { font-size:18px; margin:34px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--blue); }
+    h3 { font-size:15px; margin:0; }
+    p { margin:8px 0; }
+    .subtitle { color:var(--muted); margin-bottom:22px; }
+    table { border-collapse:collapse; width:100%; margin:8px 0; }
+    th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+    th { font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); background:#f7f9fb; }
+    .meta th { width:200px; text-transform:none; font-size:13px; letter-spacing:0; background:none; color:var(--muted); font-weight:600; }
+    .num { font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .ports { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .counts { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin:12px 0; }
+    .count { border:1px solid var(--line); border-top:4px solid var(--tone); border-radius:6px; padding:10px 12px; }
+    .count span { display:block; font-size:11px; letter-spacing:.5px; color:var(--muted); font-weight:600; }
+    .count strong { font-size:24px; font-weight:600; }
+    .CRITICAL { --tone:#8e243c; } .HIGH { --tone:#c23b42; } .MEDIUM { --tone:#c46a12; } .LOW { --tone:#8d7016; } .INFO { --tone:#3d7198; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:99px; color:#fff; background:var(--tone); font-size:11px; font-weight:700; letter-spacing:.2px; }
+    .finding { border:1px solid var(--line); border-left:4px solid var(--tone); border-radius:6px; padding:14px 16px; margin:12px 0; page-break-inside:avoid; break-inside:avoid; }
+    .finding header { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; margin-bottom:6px; }
+    .finding dl { display:grid; grid-template-columns:150px 1fr; gap:4px 12px; margin:8px 0 0; }
+    .finding dt { color:var(--muted); font-weight:600; }
+    .finding dd { margin:0; }
+    pre { margin:0; padding:8px 10px; background:#f5f7f9; border:1px solid var(--line); border-radius:4px; font:12px/1.45 Consolas,"Courier New",monospace; white-space:pre-wrap; word-break:break-word; max-height:none; }
+    .note { padding:10px 14px; border-left:3px solid var(--blue); background:#f4f7fa; color:#000; margin:12px 0; }
+    .muted { color:var(--muted); }
+    ul { margin:6px 0; padding-left:20px; }
+    footer { max-width:980px; margin:0 auto 30px; padding:0 8px; color:var(--muted); font-size:12px; }
+    @media (max-width:760px) { article { padding:24px 18px; margin:0; border-radius:0; } .counts { grid-template-columns:repeat(2,1fr); } .finding dl { grid-template-columns:1fr; } .meta th { width:auto; } }
+    @media print {
+      body { background:#fff; font-size:11.5px; }
+      .toolbar, footer { display:none; }
+      article { margin:0; padding:0; border:0; max-width:none; }
+      h2 { break-after:avoid; page-break-after:avoid; }
+      a { color:inherit; text-decoration:none; }
+      .badge, .count, .finding { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    }
+  </style>
+</head>
+<body>
+<div class="toolbar">
+  <a href="{{ url_for('dashboard', scan=report._file) }}">← Dashboard</a>
+  <a href="{{ url_for('export_csv', scan=report._file) }}">Download CSV</a>
+  <a href="{{ url_for('assessment_report', scan=report._file, download=1) }}">Download HTML</a>
+  <button class="primary" type="button" onclick="window.print()">Print / Save as PDF</button>
+</div>
+<article>
+  <h1>Vulnerability Assessment Report</h1>
+  <div class="subtitle">Automated Cybersecurity Assessment &amp; Risk Analysis Platform · Information Assurance semester project</div>
+
+  <table class="meta">
+    <tr><th>Scan</th><td>{{ report.display_name }}</td></tr>
+    <tr><th>Target host(s)</th><td>{{ report.hosts|join(', ') if report.hosts else '—' }}</td></tr>
+    {% if report.host_os %}<tr><th>Operating system (Nessus)</th><td>{{ report.host_os }}</td></tr>{% endif %}
+    <tr><th>Scan window</th><td>{% if report.scan_start %}{{ report.scan_start }} – {{ report.scan_end or '?' }}{% else %}Not recorded in the imported report{% endif %}</td></tr>
+    <tr><th>Scan authentication</th><td>{{ report.scan_authentication }}</td></tr>
+    <tr><th>Source</th><td>Nessus HTML export ({{ report.source_format or 'nessus_html' }}), imported as <span class="num">{{ report._file }}</span></td></tr>
+    <tr><th>Report generated</th><td>{{ generated }}</td></tr>
+  </table>
+
+  <h2>1. Summary</h2>
+  <div class="counts">
+    {% for sev in severities %}<div class="count {{ sev }}"><span>{{ sev }}</span><strong>{{ counts.get(sev, 0) }}</strong></div>{% endfor %}
+  </div>
+  <p>Nessus reported <strong>{{ report.finding_count }}</strong> findings (one per plugin) for {{ report.hosts|join(', ') if report.hosts else 'the scanned target' }}:
+    <strong>{{ actionable|length }}</strong> with a Low or higher severity and {{ informational|length }} informational.
+    {% if report.services %}It identified <strong>{{ report.services|length }}</strong> listening port/protocol pairs.{% endif %}</p>
+  {% set top = actionable[:5] %}
+  {% if top %}
+  <p>Highest-priority findings:</p>
+  <ul>
+    {% for item in top %}<li><span class="badge {{ item.severity }}">{{ item.severity }}</span> {{ item.name }}{% if item.affected %} — {% for a in item.affected %}{{ a.protocol }}/{{ a.port or 0 }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  <h2>2. Scope and method</h2>
+  <ul>
+    <li>Target scope: {{ report.hosts|join(', ') if report.hosts else 'as recorded in the imported scan' }}, on the isolated project lab network. No exploitation was performed as part of this assessment.</li>
+    <li>Scanner: Tenable Nessus. Scan authentication: {{ report.scan_authentication }}. Unauthenticated scans see only what the host exposes over the network, so local issues may be missed.</li>
+    <li>Priority score (0–100): CVSS v3.0 base score × 10 when Nessus provides a CVSS v3.0 score; otherwise a labelled estimate from the Nessus severity (Critical 95, High 80, Medium 55, Low 25, Info 0).</li>
+    <li>NIST CSF 2.0 subcategories are suggestions to guide remediation review. Low-or-higher findings were mapped individually after reading the Nessus synopsis and output. They are not a control mapping or a compliance assessment.</li>
+  </ul>
+
+  {% if report.services %}
+  <h2>3. Exposed services</h2>
+  <table>
+    <thead><tr><th>Port</th><th>Protocol</th><th>Service</th><th>Findings</th></tr></thead>
+    <tbody>{% for item in report.services %}<tr><td class="num">{{ item.port }}</td><td>{{ item.protocol|upper }}</td><td>{{ item.service or '—' }}{% if item.service_source and item.service_source != 'nessus' %}<div class="muted">{{ item.service_source_label }}{% if item.service_evidence %}: {{ item.service_evidence }}{% endif %}</div>{% endif %}</td><td class="num">{{ item.finding_count if item.finding_count is defined else '—' }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="muted">Service names come from Nessus unless marked otherwise. "Banner check" names were confirmed by connecting to the port from the scanner VM; "Confirmed on host" names were checked on the target itself (listening ports, processes and configuration files); "Assumed from port number" names are the registered service for that port and were not confirmed.</p>
+  {% endif %}
+
+  <h2>{{ '4' if report.services else '3' }}. Findings (Low severity and above)</h2>
+  {% for item in actionable %}
+  <section class="finding {{ item.severity }}">
+    <header>
+      <h3>{{ loop.index }}. {{ item.name }}</h3>
+      <span class="badge {{ item.severity }}">{{ item.severity }}</span>
+    </header>
+    <dl>
+      <dt>Priority</dt><dd>{{ item.priority_band }} · {{ item.priority_score }} <span class="muted">({{ item.priority_basis }})</span></dd>
+      <dt>CVSS</dt><dd>{% if item.cvss_v3 is not none %}{{ '%.1f'|format(item.cvss_v3) }} (v3.0){% if item.cvss_v2 is not none %} <span class="muted">· v2.0: {{ '%.1f'|format(item.cvss_v2) }}</span>{% endif %}{% elif item.cvss_v2 is not none %}{{ '%.1f'|format(item.cvss_v2) }} (v2.0) <span class="muted">· Nessus gives no CVSS v3.0 score</span>{% else %}Not scored by Nessus{% endif %}</dd>
+      <dt>Nessus plugin</dt><dd class="num">{{ item.plugin_id }}</dd>
+      <dt>Affected</dt><dd>{{ item.asset_host or '' }}{% if item.affected %}{% for a in item.affected %}{% if loop.first and item.asset_host %} — {% endif %}{{ a.protocol }}/{{ a.port or 0 }}{% if a.service %} ({{ a.service }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% elif item.port %} — {{ item.protocol }}/{{ item.port }}{% endif %}</dd>
+      {% if item.synopsis %}<dt>Synopsis</dt><dd>{{ item.synopsis }}</dd>{% endif %}
+      {% if item.solution %}<dt>Nessus solution</dt><dd>{{ item.solution }}</dd>{% endif %}
+      <dt>NIST CSF 2.0 (suggested)</dt><dd>
+        {% for n in item.nist_csf_suggestions %}<div><strong>{{ n.code }}</strong> {{ n.outcome or n.category }}</div>{% endfor %}
+        {% if item.nist_csf_suggestions %}<div>{{ item.nist_csf_suggestions[0].rationale }}</div>{% endif %}
+      </dd>
+      {% if item.plugin_output %}<dt>Evidence</dt><dd><pre>{{ item.plugin_output|truncate(1200, true, ' …[truncated]') }}</pre></dd>{% endif %}
+    </dl>
+  </section>
+  {% else %}
+  <p class="muted">No findings of Low severity or above.</p>
+  {% endfor %}
+
+  {% set n = 5 if report.services else 4 %}
+  <h2>{{ n }}. Suggested NIST CSF 2.0 review areas</h2>
+  <p>Count of Low-or-higher findings for which each CSF 2.0 subcategory was suggested (a finding can suggest more than one). Every finding in this report also supports <strong>ID.RA-01</strong> (vulnerabilities in assets are identified, validated, and recorded), so it is not repeated per finding.</p>
+  <table>
+    <thead><tr><th>Subcategory</th><th>Category</th><th>Outcome</th><th>Findings</th></tr></thead>
+    <tbody>{% for (code, name, outcome), total in nist_counts %}<tr><td class="num"><strong>{{ code }}</strong></td><td>{{ name }}</td><td>{{ outcome or '—' }}</td><td class="num">{{ total }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="muted">Reference: {{ nist_reference }}</p>
+
+  <h2>{{ n + 1 }}. Informational findings</h2>
+  <table>
+    <thead><tr><th>Plugin</th><th>Name</th><th>Ports</th></tr></thead>
+    <tbody>{% for item in informational %}<tr><td class="num">{{ item.plugin_id }}</td><td>{{ item.name }}</td><td class="ports">{% if item.affected %}{% for a in item.affected %}{{ a.protocol }}/{{ a.port or 0 }}{% if not loop.last %}, {% endif %}{% endfor %}{% elif item.port %}{{ item.protocol }}/{{ item.port }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+
+  <h2>{{ n + 2 }}. Limitations</h2>
+  <ul>
+    <li>Findings are scanner observations and have not been individually confirmed by manual testing.</li>
+    <li>The scan was {{ 'unauthenticated' if 'Not authenticated' in report.scan_authentication else 'run with authentication not established by the imported report' }}; results reflect what was visible over the network at scan time. Services that were not running at scan time are not represented.</li>
+    <li>CVSS scores and solutions are taken from Nessus as reported. Where Nessus gives no CVSS v3.0 score, the CVSS v2.0 score is shown for reference and the priority is an estimate from its severity.</li>
+    <li>NIST CSF 2.0 categories are suggestions for review and need analyst confirmation against the evidence.</li>
+  </ul>
+</article>
+<footer>Generated locally from imported Nessus data. Keep this report private; it describes weaknesses of a lab host.</footer>
+</body>
+</html>

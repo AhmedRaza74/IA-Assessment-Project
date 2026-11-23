@@ -1,0 +1,6 @@
+# Backend, scanner-result parsing, API calls, and assessment reports.
+Flask>=3.1,<4
+requests>=2.32,<3
+defusedxml>=0.7,<1
+reportlab>=4.4,<5
+python-dotenv>=1.1,<2
