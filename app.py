@@ -14,6 +14,7 @@ from flask import Flask, abort, make_response, render_template, request
 from correlation import correlate, load_nmap_scans
 from risk_analysis import NIST_CSF_REFERENCE, apply_context, enrich_report
 from validation import apply_validation, load_validations
+from compare import compare_reports
 from web import latest_web_assessment
 
 ROOT = Path(__file__).resolve().parent
@@ -197,6 +198,26 @@ def export_csv():
     response.headers["Content-Type"] = "text/csv; charset=utf-8"
     response.headers["Content-Disposition"] = f'attachment; filename="{download_name(report, ".csv")}"'
     return response
+
+
+@app.get("/compare")
+def compare():
+    """Before/after comparison of two scans of the same host (NIST CSF Recover)."""
+    reports = load_reports()
+    if len(reports) < 2:
+        return render_template("compare.html", diff=None, reports=reports), 200
+    current_file = request.args.get("current", reports[0]["_file"])
+    current = next((r for r in reports if r["_file"] == current_file), reports[0])
+    host = current["hosts"][0] if current.get("hosts") else None
+    same_host = [r for r in reports if r.get("hosts") == current.get("hosts") and r["_file"] != current["_file"]]
+    base_file = request.args.get("base")
+    base = next((r for r in reports if r["_file"] == base_file), None) if base_file else None
+    if base is None:
+        # Default base: the newest OTHER scan of the same host that is older than current.
+        older = [r for r in same_host if scan_time(r) <= scan_time(current)]
+        base = (older or same_host or [r for r in reports if r["_file"] != current["_file"]])[0]
+    diff = compare_reports(base, current)
+    return render_template("compare.html", diff=diff, reports=reports, host=host)
 
 
 @app.get("/healthz")

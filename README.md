@@ -12,6 +12,7 @@ Information Assurance semester project. Environment setup and the first isolated
 - [Nmap discovery and correlation](NMAP_MODULE.md)
 - [Controlled validation with Metasploit](VALIDATION.md)
 - [Web application assessment (Juice Shop + Burp)](WEB_APPLICATION.md)
+- [Recover: re-scan and compare](RECOVER.md)
 
 Start the local dashboard from PowerShell:
 

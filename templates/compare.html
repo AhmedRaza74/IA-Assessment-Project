@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scan Comparison</title>
+  <style>
+    :root { color-scheme: light; --navy:#000; --blue:#000; --line:#e3e8ee; --muted:#000; --bg:#f4f6f8; --ink:#000; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI",Arial,sans-serif; }
+    header { background:#000; color:#fff; padding:18px max(24px,calc((100% - 1280px)/2)); border-bottom:3px solid #000; }
+    header strong { font-size:18px; font-weight:600; color:#fff; } header strong + strong { margin-left:16px; }
+    main { max-width:1280px; margin:30px auto; padding:0 24px; }
+    h1 { font-size:26px; margin:0 0 6px; }
+    a { color:#000; font-weight:600; } a:hover { text-decoration:underline; }
+    .panel { background:white; border:1px solid var(--line); border-radius:10px; box-shadow:0 1px 2px #0e1c2e0d; margin:18px 0; overflow:hidden; }
+    .panelhead { display:flex; justify-content:space-between; align-items:center; padding:16px 18px; border-bottom:1px solid var(--line); gap:12px; flex-wrap:wrap; }
+    h2 { margin:0; font-size:18px; }
+    .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:18px 0; }
+    .card { background:white; border:1px solid var(--line); border-radius:10px; padding:16px 18px; border-top:4px solid var(--tone); }
+    .card label { text-transform:uppercase; font-size:12px; letter-spacing:.6px; font-weight:700; color:#000; }
+    .card strong { display:block; font-size:30px; margin-top:4px; }
+    .card.good { --tone:#1f6f43; } .card.bad { --tone:#8e243c; } .card.same { --tone:#5f6f80; }
+    table { border-collapse:collapse; width:100%; } th,td { text-align:left; padding:11px 16px; border-bottom:1px solid #e9eef2; vertical-align:top; }
+    th { font-size:12px; text-transform:uppercase; letter-spacing:.4px; color:#000; background:#f9fbfc; }
+    .badge { display:inline-block; border-radius:99px; padding:3px 9px; font-weight:700; font-size:11px; color:white; background:var(--tone); }
+    .badge.CRITICAL { --tone:#8e243c; } .badge.HIGH { --tone:#c23b42; } .badge.MEDIUM { --tone:#c46a12; } .badge.LOW { --tone:#8d7016; } .badge.INFO { --tone:#3d7198; }
+    .mono { font-variant-numeric:tabular-nums; white-space:nowrap; } .tablewrap { overflow-x:auto; }
+    .meta { display:flex; gap:24px; flex-wrap:wrap; margin:10px 0; } .meta div { font-size:14px; }
+    form { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } select { font:inherit; padding:8px 10px; border:1px solid #000; border-radius:6px; }
+    .empty { padding:30px; text-align:center; }
+    footer { max-width:1280px; margin:24px auto; padding:0 24px; font-size:12px; }
+  </style>
+</head>
+<body>
+<header><strong>IA Security Assessment</strong><strong>Scan Comparison (Recover)</strong></header>
+<main>
+  <p><a href="{{ url_for('dashboard') }}">← Dashboard</a></p>
+  {% if not diff %}
+    <section class="panel empty"><h1>Need two scans</h1><p>Import a second scan of the same host to compare before and after remediation.</p></section>
+  {% else %}
+  <h1>Remediation verification</h1>
+  <div class="meta">
+    <div><strong>Before:</strong> {{ diff.base.display_name }} <span class="mono">({{ diff.base.scan_start or diff.base._file }})</span></div>
+    <div><strong>After:</strong> {{ diff.current.display_name }} <span class="mono">({{ diff.current.scan_start or diff.current._file }})</span></div>
+    {% if host %}<div><strong>Host:</strong> <span class="mono">{{ host }}</span></div>{% endif %}
+  </div>
+  {% if reports|length > 2 %}
+  <form method="get"><label>After scan:</label>
+    <select name="current" onchange="this.form.submit()">{% for r in reports %}<option value="{{ r._file }}" {% if r._file == diff.current._file %}selected{% endif %}>{{ r.display_name }}</option>{% endfor %}</select>
+    <label>Before scan:</label>
+    <select name="base" onchange="this.form.submit()">{% for r in reports %}<option value="{{ r._file }}" {% if r._file == diff.base._file %}selected{% endif %}>{{ r.display_name }}</option>{% endfor %}</select>
+  </form>
+  {% endif %}
+
+  <div class="cards">
+    <div class="card good"><label>Resolved findings</label><strong>{{ diff.resolved|length }}</strong><span class="mono">{{ diff.resolved_actionable }} Low+ severity</span></div>
+    <div class="card bad"><label>New findings</label><strong>{{ diff.new|length }}</strong><span class="mono">{{ diff.new_actionable }} Low+ severity</span></div>
+    <div class="card same"><label>Unchanged</label><strong>{{ diff.unchanged_count }}</strong><span class="mono">still present</span></div>
+  </div>
+
+  <section class="panel">
+    <div class="panelhead"><h2>Resolved since the earlier scan <span class="mono">({{ diff.resolved|length }})</span></h2><span>Present in {{ diff.base.display_name }}, gone in {{ diff.current.display_name }}</span></div>
+    {% if diff.resolved %}<div class="tablewrap"><table><thead><tr><th>Severity</th><th>Finding</th><th>Plugin</th><th>Port / Service</th></tr></thead><tbody>
+      {% for f in diff.resolved %}<tr><td><span class="badge {{ f.severity }}">{{ f.severity }}</span></td><td>{{ f.name }}</td><td class="mono">{{ f.plugin_id }}</td><td class="mono">{% if f.affected %}{% for a in f.affected %}{{ a.protocol }}/{{ a.port or 0 }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}—{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty">No findings were resolved between these two scans.</div>{% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panelhead"><h2>New since the earlier scan <span class="mono">({{ diff.new|length }})</span></h2><span>Not in {{ diff.base.display_name }}, present in {{ diff.current.display_name }}</span></div>
+    {% if diff.new %}<div class="tablewrap"><table><thead><tr><th>Severity</th><th>Finding</th><th>Plugin</th><th>Port / Service</th></tr></thead><tbody>
+      {% for f in diff.new %}<tr><td><span class="badge {{ f.severity }}">{{ f.severity }}</span></td><td>{{ f.name }}</td><td class="mono">{{ f.plugin_id }}</td><td class="mono">{% if f.affected %}{% for a in f.affected %}{{ a.protocol }}/{{ a.port or 0 }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}—{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty">No new findings appeared.</div>{% endif %}
+  </section>
+  {% endif %}
+</main>
+<footer>Comparison matches findings by Nessus plugin id. A resolved finding means remediation removed it or the service was not reachable at re-scan; confirm the cause.</footer>
+</body>
+</html>

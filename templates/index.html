@@ -70,6 +70,7 @@
         <a class="btn" href="{{ url_for('assessment_report', scan=report._file) }}" target="_blank" rel="noopener">View report</a>
         <a class="btn" href="{{ url_for('assessment_report', scan=report._file, download=1) }}">Download report</a>
         <a class="btn secondary" href="{{ url_for('export_csv', scan=report._file) }}">Download CSV</a>
+        {% if reports|length > 1 %}<a class="btn secondary" href="{{ url_for('compare', current=report._file) }}">Compare scans</a>{% endif %}
       </div>
     </div>
     <section class="cards">
