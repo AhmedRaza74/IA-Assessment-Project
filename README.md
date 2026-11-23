@@ -9,6 +9,7 @@ Information Assurance semester project. Environment setup and the first isolated
 - [Verified lab topology (VirtualBox + GNS3)](LAB_TOPOLOGY.md)
 - [Nessus report import](NESSUS_IMPORT.md)
 - [NIST CSF 2.0 mapping review](NIST_MAPPING.md)
+- [Nmap discovery and correlation](NMAP_MODULE.md)
 
 Start the local dashboard from PowerShell:
 

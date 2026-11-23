@@ -10,6 +10,7 @@ Build a local platform that imports scanner reports, groups findings by host/ser
 
 - `scripts/import_nessus_html.py` parses a Nessus Essentials HTML report into normalized JSON schema version 2, retaining service/port/protocol/output when available and noting the no-credentials plugin when present.
 - `risk_analysis.py` derives an explainable 0–100 priority from CVSS v3 (or a labelled severity estimate when CVSS is absent) and offers rule-based NIST CSF 2.0 category suggestions.
+- `scripts/run_nmap_scan.py` runs scope-checked Nmap discovery/service scans of the lab from the scanner VM; `scripts/import_nmap_xml.py` converts Nmap XML; `correlation.py` matches Nmap and Nessus results by host and port (see [NMAP_MODULE.md](NMAP_MODULE.md)).
 - `app.py` serves a local Flask dashboard at `http://127.0.0.1:5000`.
 - `templates/index.html` displays severity totals, scan authentication status, priority, asset/service evidence, suggested NIST CSF areas, and filterable/paginated findings.
 - `data/imports/` holds local, git-ignored scan data: `Metasploitable2-Basic_jts6mp.json` (Basic-1, 7 Nov, 104 findings) and `Metasploitable2-Basic-2026-11-24_x256vr.json` (Basic-2, 24 Nov, 102 findings), both for host `10.77.20.100` and imported from detailed HTML exports with ports, services and evidence.

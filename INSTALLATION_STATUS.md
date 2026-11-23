@@ -28,6 +28,7 @@ Updated on 24 November 2026; initial installation was verified on 6 November. Th
 | Metasploitable 2 | Booted and reachable | `D:\IA-Lab\VMs\IA-Metasploitable2`; single NIC on GNS3 `Switch1`; DHCP address `10.77.20.100`. Reachable from Nessus only; its outbound traffic is blocked by pfSense |
 | pfSense CE | Configured, 2.9.0-RELEASE | `D:\IA-Lab\VMs\IA-pfSense`; 2 vCPUs / 2 GB RAM / 32 GB dynamic VDI. WAN em0 NAT `10.0.2.15`, LAN em2 host-only `192.168.56.2`, TARGETS em1 `10.77.20.1/24` via GNS3. Web UI `https://192.168.56.2` returns HTTP 200 from Windows. Isolation verified with filter logs on 24 November |
 | Nessus HTML import | Working, detailed and summary exports | `scripts\import_nessus_html.py`. Both scans imported from "Detailed Vulnerabilities By Host" HTML: Basic-1 (7 Nov) 104 findings, Basic-2 (24 Nov) 102 findings, with ports, services, evidence and CVSS v3/v2 |
+| Nmap on scanner VM | Installed, 7.94 (Ubuntu package) | Installed 24 Nov on `IA-Nessus-Ubuntu24`; used by `scripts/run_nmap_scan.py` for lab discovery and service scans (see [NMAP_MODULE.md](NMAP_MODULE.md)) |
 | Dashboard and report | Working | `app.py` at `http://127.0.0.1:5000`: findings, priority, service inventory, NIST CSF 2.0 suggestions, printable/downloadable report and CSV export |
 
 ## History notes (6–7 November)
@@ -62,6 +63,7 @@ The version check did not configure a Metasploit database or connect the contain
 - 24 Nov: Fresh scan of `10.77.20.100` (Basic-2); both scans re-imported from detailed HTML exports.
 - 24 Nov: pfSense isolation verified: every target-initiated ICMP/TCP attempt to management and the Internet was blocked and logged by the "Block other target traffic" rule.
 - 24 Nov: Services Nessus did not name (2121, 3306, 512–514, 3632, 8180, 8787) identified by banner checks or on the host. See [NESSUS_IMPORT.md](NESSUS_IMPORT.md).
+- 24 Nov: Nmap module: host discovery (2 hosts) and a full TCP service scan of `10.77.20.100` (29 open ports), correlated with both Nessus scans.
 - 24 Nov: NIST CSF 2.0 suggestions reviewed at subcategory level. See [NIST_MAPPING.md](NIST_MAPPING.md).
 - No exploitation was performed at any stage. Connections to the target were limited to the Nessus scans, ping/TCP reachability tests, banner reads and read-only commands in an existing `msfadmin` shell.
 

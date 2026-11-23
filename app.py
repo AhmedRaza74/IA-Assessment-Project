@@ -11,6 +11,7 @@ import re
 
 from flask import Flask, abort, make_response, render_template, request
 
+from correlation import correlate, load_nmap_scans
 from risk_analysis import NIST_CSF_REFERENCE, enrich_report
 
 ROOT = Path(__file__).resolve().parent
@@ -51,6 +52,12 @@ def load_reports() -> list[dict]:
             reports.append(enrich_report(report))
     # Newest scan first, by the scan start time in the report (import time if absent).
     reports.sort(key=scan_time, reverse=True)
+    # Merge the newest Nmap results for the same host into each scan's service inventory.
+    nmap_scans = load_nmap_scans()
+    for report in reports:
+        correlation = correlate(report, nmap_scans)
+        report["services"] = correlation.pop("services")
+        report["correlation"] = correlation
     # Number scans of the same target oldest-first: "Metasploitable2-Basic-1", "-2", ...
     # The list is newest-first, so count from the end.
     totals: dict[str, int] = {}

@@ -90,15 +90,25 @@
   <ul>
     <li>Target scope: {{ report.hosts|join(', ') if report.hosts else 'as recorded in the imported scan' }}, on the isolated project lab network. No exploitation was performed as part of this assessment.</li>
     <li>Scanner: Tenable Nessus. Scan authentication: {{ report.scan_authentication }}. Unauthenticated scans see only what the host exposes over the network, so local issues may be missed.</li>
+    {% set corr = report.correlation or {} %}
+    {% if corr.nmap_scan or corr.discovery_scan %}<li>Network discovery: Nmap {{ (corr.nmap_scan or corr.discovery_scan).nmap_version }} from the scanner VM{% if corr.discovery_scan %}; host discovery <span class="num">{{ corr.discovery_scan.args.split('-oX')[0] }}{{ corr.discovery_scan.args.split()[-1] }}</span> ({{ corr.discovery_scan.scan_start }}){% endif %}{% if corr.nmap_scan %}; service scan of all TCP ports with version and OS detection ({{ corr.nmap_scan.scan_start }}){% endif %}. Nmap results are matched to Nessus by host and port.</li>{% endif %}
     <li>Priority score (0–100): CVSS v3.0 base score × 10 when Nessus provides a CVSS v3.0 score; otherwise a labelled estimate from the Nessus severity (Critical 95, High 80, Medium 55, Low 25, Info 0).</li>
     <li>NIST CSF 2.0 subcategories are suggestions to guide remediation review. Low-or-higher findings were mapped individually after reading the Nessus synopsis and output. They are not a control mapping or a compliance assessment.</li>
   </ul>
 
   {% if report.services %}
-  <h2>3. Exposed services</h2>
+  <h2>3. Assets and exposed services</h2>
+  {% if corr.assets %}
+  <p>Nmap host discovery found {{ corr.assets|length }} live host(s) on the target network:</p>
   <table>
-    <thead><tr><th>Port</th><th>Protocol</th><th>Service</th><th>Findings</th></tr></thead>
-    <tbody>{% for item in report.services %}<tr><td class="num">{{ item.port }}</td><td>{{ item.protocol|upper }}</td><td>{{ item.service or '—' }}{% if item.service_source and item.service_source != 'nessus' %}<div class="muted">{{ item.service_source_label }}{% if item.service_evidence %}: {{ item.service_evidence }}{% endif %}</div>{% endif %}</td><td class="num">{{ item.finding_count if item.finding_count is defined else '—' }}</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>Host</th><th>Role</th><th>Operating system (Nmap)</th><th>Open TCP ports (Nmap)</th></tr></thead>
+    <tbody>{% for a in corr.assets %}<tr><td class="num">{{ a.address }}</td><td>{{ a.role }}</td><td>{% if a.os_guess %}{{ a.os_guess.name }} ({{ a.os_guess.accuracy }}%){% else %}—{% endif %}</td><td class="num">{{ a.open_tcp_ports if a.open_tcp_ports is not none else '—' }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% if corr.nmap_scan %}<p>Service correlation for {{ report.hosts|join(', ') }}: <strong>{{ corr.counts.both }}</strong> port(s) reported by both Nessus and Nmap, {{ corr.counts.nessus_only }} by Nessus only, {{ corr.counts.nmap_only }} by Nmap only. Nmap scanned TCP only, and the two scans ran at different times, so dynamic RPC ports can differ.</p>{% endif %}
+  <table>
+    <thead><tr><th>Port</th><th>Protocol</th><th>Service</th>{% if corr.nmap_scan %}<th>Version (Nmap)</th><th>Seen by</th>{% endif %}<th>Findings</th></tr></thead>
+    <tbody>{% for item in report.services %}<tr><td class="num">{{ item.port }}</td><td>{{ item.protocol|upper }}</td><td>{{ item.service or '—' }}{% if item.service_source and item.service_source != 'nessus' %}<div class="muted">{{ item.service_source_label }}{% if item.service_evidence %}: {{ item.service_evidence }}{% endif %}</div>{% endif %}</td>{% if corr.nmap_scan %}<td>{{ item.nmap_version or '—' }}</td><td>{{ item.seen_by }}</td>{% endif %}<td class="num">{{ item.finding_count if item.finding_count is defined else '—' }}</td></tr>{% endfor %}</tbody>
   </table>
   <p class="muted">Service names come from Nessus unless marked otherwise. "Banner check" names were confirmed by connecting to the port from the scanner VM; "Confirmed on host" names were checked on the target itself (listening ports, processes and configuration files); "Assumed from port number" names are the registered service for that port and were not confirmed.</p>
   {% endif %}
