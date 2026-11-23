@@ -150,22 +150,8 @@
   {% endfor %}
 
   {% set n = 5 if report.services else 4 %}
-  <h2>{{ n }}. Suggested NIST CSF 2.0 review areas</h2>
-  <p>Count of Low-or-higher findings for which each CSF 2.0 subcategory was suggested (a finding can suggest more than one). Every finding in this report also supports <strong>ID.RA-01</strong> (vulnerabilities in assets are identified, validated, and recorded), so it is not repeated per finding.</p>
-  <table>
-    <thead><tr><th>Subcategory</th><th>Category</th><th>Outcome</th><th>Findings</th></tr></thead>
-    <tbody>{% for (code, name, outcome), total in nist_counts %}<tr><td class="num"><strong>{{ code }}</strong></td><td>{{ name }}</td><td>{{ outcome or '—' }}</td><td class="num">{{ total }}</td></tr>{% endfor %}</tbody>
-  </table>
-  <p class="muted">Reference: {{ nist_reference }}</p>
-
-  <h2>{{ n + 1 }}. Informational findings</h2>
-  <table>
-    <thead><tr><th>Plugin</th><th>Name</th><th>Ports</th></tr></thead>
-    <tbody>{% for item in informational %}<tr><td class="num">{{ item.plugin_id }}</td><td>{{ item.name }}</td><td class="ports">{% if item.affected %}{% for a in item.affected %}{{ a.protocol }}/{{ a.port or 0 }}{% if not loop.last %}, {% endif %}{% endfor %}{% elif item.port %}{{ item.protocol }}/{{ item.port }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
-  </table>
-
   {% if web %}
-  <h2>{{ n + 2 }}. Web application assessment</h2>
+  <h2>{{ n }}. Web application assessment</h2>
   <p>{{ web.application }} was assessed with {{ web.tool }} on {{ web.assessed_at }} at <span class="num">{{ web.target }}</span>, a controlled test application run by the team. {{ web.findings|length }} findings:
     {% for sev in ['CRITICAL','HIGH','MEDIUM','LOW'] %}{{ web.severity_counts.get(sev,0) }} {{ sev|lower }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
   {% for f in web.findings %}
@@ -185,7 +171,21 @@ Response: {{ f.evidence_response }}</pre></dd>
   {% endfor %}
   {% endif %}
 
-  <h2>{{ n + 3 if web else n + 2 }}. Limitations</h2>
+  <h2>{{ n + 1 if web else n }}. Suggested NIST CSF 2.0 review areas</h2>
+  <p>Count of Low-or-higher findings for which each CSF 2.0 subcategory was suggested (a finding can suggest more than one). Every finding in this report also supports <strong>ID.RA-01</strong> (vulnerabilities in assets are identified, validated, and recorded), so it is not repeated per finding.</p>
+  <table>
+    <thead><tr><th>Subcategory</th><th>Category</th><th>Outcome</th><th>Findings</th></tr></thead>
+    <tbody>{% for (code, name, outcome), total in nist_counts %}<tr><td class="num"><strong>{{ code }}</strong></td><td>{{ name }}</td><td>{{ outcome or '—' }}</td><td class="num">{{ total }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="muted">Reference: {{ nist_reference }}</p>
+
+  <h2>{{ n + 2 if web else n + 1 }}. Informational findings</h2>
+  <table>
+    <thead><tr><th>Plugin</th><th>Name</th><th>Ports</th></tr></thead>
+    <tbody>{% for item in informational %}<tr><td class="num">{{ item.plugin_id }}</td><td>{{ item.name }}</td><td class="ports">{% if item.affected %}{% for a in item.affected %}{{ a.protocol }}/{{ a.port or 0 }}{% if not loop.last %}, {% endif %}{% endfor %}{% elif item.port %}{{ item.protocol }}/{{ item.port }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+
+  <h2>{{ (n + 3 if web else n + 2) }}. Limitations</h2>
   <ul>
     <li>Findings are scanner observations and have not been individually confirmed by manual testing.</li>
     <li>The scan was {{ 'unauthenticated' if 'Not authenticated' in report.scan_authentication else 'run with authentication not established by the imported report' }}; results reflect what was visible over the network at scan time. Services that were not running at scan time are not represented.</li>
