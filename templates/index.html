@@ -120,7 +120,7 @@
     </section>
     {% endif %}
     <section class="panel inventory">
-      <div class="panelhead"><h2>Discovered Services &amp; Ports <span class="muted">({{ report.services|length }})</span></h2>{% if corr.nmap_scan %}<span>Nessus + Nmap ({{ corr.nmap_scan.scan_start }}): {{ corr.counts.both }} matched · {{ corr.counts.nessus_only }} Nessus only · {{ corr.counts.nmap_only }} Nmap only</span>{% endif %}</div>
+      <div class="panelhead"><h2>Discovered Services &amp; Ports <span class="muted">({{ report.services|length }})</span></h2></div>
       <div class="tablewrap"><table><thead><tr><th>Port</th><th>Protocol</th><th>Service</th>{% if corr.nmap_scan %}<th>Version (Nmap)</th><th>Seen by</th>{% endif %}<th>Findings</th></tr></thead><tbody>
         {% for item in report.services %}<tr><td class="mono">{{ item.port }}</td><td>{{ item.protocol|upper }}</td><td>{{ item.service or '—' }}{% if item.exploited %} <span class="badge validated" title="Exploited during controlled validation">exploited</span>{% endif %}{% if item.service_source and item.service_source != 'nessus' %}<div class="muted" style="font-size:12px" title="{{ item.service_evidence or '' }}">{{ item.service_source_label }}</div>{% endif %}</td>{% if corr.nmap_scan %}<td>{% if item.nmap_version %}{{ item.nmap_version }}{% elif item.protocol != 'tcp' %}<span class="muted">n/a (UDP)</span>{% else %}<span class="muted">not version-probed</span>{% endif %}</td><td>{{ item.seen_by }}</td>{% endif %}<td class="mono">{{ item.finding_count if item.finding_count is defined else '—' }}</td></tr>{% endfor %}
       </tbody></table></div>
