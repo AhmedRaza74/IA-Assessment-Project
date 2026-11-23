@@ -98,7 +98,7 @@
       </tbody></table></div>
     </section>
     {% endif %}
-    {% if web %}
+    {% if web and page == 1 %}
     <section class="panel inventory">
       <div class="panelhead"><h2>Web Application Findings <span class="muted">({{ web.findings|length }})</span></h2></div>
       <div class="cards" style="padding:14px 18px 0">
