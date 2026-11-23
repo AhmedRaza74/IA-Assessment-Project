@@ -81,7 +81,7 @@
     {% if report.validation_run %}
     {% set vcount = report.validation_run.results|selectattr('status','equalto','validated')|list|length %}
     <section class="panel inventory">
-      <div class="panelhead"><h2>Controlled Validation <span class="muted">({{ vcount }} confirmed by exploitation)</span></h2><span>{{ report.validation_run.tool }} · {{ report.validation_run.run_at[:16]|replace('T',' ') }} UTC</span></div>
+      <div class="panelhead"><h2>Controlled Validation <span class="muted">({{ vcount }} confirmed by exploitation)</span></h2></div>
       <div class="tablewrap"><table><thead><tr><th>Confirmed vulnerability</th><th>CVE</th><th>Port</th><th>Metasploit module</th><th>Access gained</th><th>Proof (command output)</th></tr></thead><tbody>
         {% for r in report.validation_run.results %}<tr><td>{{ r.title }} {% if r.status == 'validated' %}<span class="badge validated">✓</span>{% endif %}</td><td class="mono">{{ r.cve or '—' }}</td><td class="mono">{{ r.protocol }}/{{ r.port }}</td><td class="mono">{{ r.module }}</td><td>{% if r.access %}<span class="badge {{ 'CRITICAL' if r.access=='root' else 'HIGH' }}">{{ r.access }}</span>{% else %}<span class="muted">{{ r.status }}</span>{% endif %}</td><td class="mono" style="font-size:12px">{{ r.proof or '—' }}</td></tr>{% endfor %}
       </tbody></table></div>
@@ -92,7 +92,7 @@
     {% set corr = report.correlation or {} %}
     {% if corr.assets %}
     <section class="panel inventory">
-      <div class="panelhead"><h2>Discovered Assets <span class="muted">({{ corr.assets|length }})</span></h2><span>Nmap host discovery of {{ corr.discovery_scan.args.split()[-1] }} · {{ corr.discovery_scan.scan_start }}</span></div>
+      <div class="panelhead"><h2>Discovered Assets <span class="muted">({{ corr.assets|length }})</span></h2></div>
       <div class="tablewrap"><table><thead><tr><th>Host</th><th>Role</th><th>Operating system (Nmap)</th><th>Open TCP ports (Nmap)</th><th>In this Nessus scan</th></tr></thead><tbody>
         {% for a in corr.assets %}<tr><td class="mono">{{ a.address }}</td><td>{{ a.role }}</td><td>{% if a.os_guess %}{{ a.os_guess.name }} <span class="muted">({{ a.os_guess.accuracy }}%)</span>{% elif a.open_tcp_ports is none %}<span class="muted">Not port-scanned (host discovery only)</span>{% else %}<span class="muted">Not identified</span>{% endif %}</td><td class="mono">{{ a.open_tcp_ports if a.open_tcp_ports is not none else 'n/a' }}</td><td>{{ 'Yes' if a.in_nessus_scan else 'No' }}</td></tr>{% endfor %}
       </tbody></table></div>
