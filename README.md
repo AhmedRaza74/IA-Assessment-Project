@@ -11,6 +11,7 @@ Information Assurance semester project. Environment setup and the first isolated
 - [NIST CSF 2.0 mapping review](NIST_MAPPING.md)
 - [Nmap discovery and correlation](NMAP_MODULE.md)
 - [Controlled validation with Metasploit](VALIDATION.md)
+- [Web application assessment (Juice Shop + Burp)](WEB_APPLICATION.md)
 
 Start the local dashboard from PowerShell:
 

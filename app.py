@@ -14,6 +14,7 @@ from flask import Flask, abort, make_response, render_template, request
 from correlation import correlate, load_nmap_scans
 from risk_analysis import NIST_CSF_REFERENCE, apply_context, enrich_report
 from validation import apply_validation, load_validations
+from web import latest_web_assessment
 
 ROOT = Path(__file__).resolve().parent
 IMPORTS = ROOT / "data" / "imports"
@@ -114,7 +115,7 @@ def dashboard():
         "index.html", report=report, reports=reports, counts=counts,
         severities=SEVERITIES, selected_severity=severity, query=query,
         findings=visible, result_count=len(findings), page=page,
-        page_count=page_count,
+        page_count=page_count, web=latest_web_assessment(),
     )
 
 
@@ -157,7 +158,7 @@ def assessment_report():
         informational=[item for item in findings if item.get("severity") == "INFO"],
         nist_counts=sorted(nist_counts.items(), key=lambda pair: (-pair[1], pair[0][0])),
         generated=datetime.now().strftime("%d %B %Y, %H:%M"),
-        nist_reference=NIST_CSF_REFERENCE,
+        nist_reference=NIST_CSF_REFERENCE, web=latest_web_assessment(),
     )
     response = make_response(page)
     if request.args.get("download") == "1":

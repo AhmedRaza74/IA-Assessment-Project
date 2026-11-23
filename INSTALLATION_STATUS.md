@@ -24,7 +24,7 @@ Updated on 24 November 2026; initial installation was verified on 6 November. Th
 | Nessus inside Ubuntu | Ready and scanning, build R20073 | `/opt/nessus` on the D:-backed VDI; `https://localhost:8844` login works. Scans of `10.77.20.100` completed on 7 and 24 November. On 23 November a stale PID file stopped the service after a hard power-off; it was removed and the plugins recompiled (see [NESSUS_VM.md](NESSUS_VM.md)) |
 | Wireshark | Installed, 4.6.7 x64 | Windows installation registration verified |
 | GNS3 VM | Imported and controller-connected, 2.2.61 | `D:\IA-Lab\VMs\GNS3 VM`; 2 vCPUs / 4 GB RAM; guest utilities installed; local and VM compute connections verified |
-| OWASP Juice Shop | Image/container installed, 20.3.0 | Internal application returned HTTP 200; container stopped after verification; host-browser connectivity remains to be configured/tested |
+| OWASP Juice Shop | Running web-app target, Docker | `docker run -d --name juice-shop -p 3000:3000 bkimminich/juice-shop`; serves `http://127.0.0.1:3000`. Manual web assessment confirmed 4 findings (see [WEB_APPLICATION.md](WEB_APPLICATION.md)) |
 | Metasploitable 2 | Booted and reachable | `D:\IA-Lab\VMs\IA-Metasploitable2`; single NIC on GNS3 `Switch1`; DHCP address `10.77.20.100`. Reachable from Nessus only; its outbound traffic is blocked by pfSense |
 | pfSense CE | Configured, 2.9.0-RELEASE | `D:\IA-Lab\VMs\IA-pfSense`; 2 vCPUs / 2 GB RAM / 32 GB dynamic VDI. WAN em0 NAT `10.0.2.15`, LAN em2 host-only `192.168.56.2`, TARGETS em1 `10.77.20.1/24` via GNS3. Web UI `https://192.168.56.2` returns HTTP 200 from Windows. Isolation verified with filter logs on 24 November |
 | Nessus HTML import | Working, detailed and summary exports | `scripts\import_nessus_html.py`. Both scans imported from "Detailed Vulnerabilities By Host" HTML: Basic-1 (7 Nov) 104 findings, Basic-2 (24 Nov) 102 findings, with ports, services, evidence and CVSS v3/v2 |
@@ -53,7 +53,7 @@ The version check did not configure a Metasploit database or connect the contain
 ## Remaining setup
 
 1. Nothing has been committed to git yet, and no GitHub remote is connected.
-2. OWASP Juice Shop is installed but not connected to the lab or tested from a browser. Only needed if the proposal includes a web application assessment.
+2. (Done 24 Nov) OWASP Juice Shop web assessment is complete; see [WEB_APPLICATION.md](WEB_APPLICATION.md).
 3. pfSense SSH is not enabled; management is by console and web UI.
 4. The separate original Windows Nessus installation still uses its default C: data directory; the lab uses the Ubuntu scanner.
 
@@ -66,6 +66,7 @@ The version check did not configure a Metasploit database or connect the contain
 - 24 Nov: Services Nessus did not name (2121, 3306, 512–514, 3632, 8180, 8787) identified by banner checks or on the host. See [NESSUS_IMPORT.md](NESSUS_IMPORT.md).
 - 24 Nov: Nmap module: host discovery (2 hosts) and a full TCP service scan of `10.77.20.100` (29 open ports), correlated with both Nessus scans.
 - 24 Nov: Controlled validation: Metasploit confirmed 3 exploitable vulnerabilities on `10.77.20.100` (vsftpd backdoor and Samba usermap as root, distcc as daemon) using read-only command execution only.
+- 24 Nov: Web application assessment of OWASP Juice Shop (Docker) confirmed 4 findings (SQLi auth bypass, /ftp sensitive data exposure, null-byte filter bypass, missing security headers).
 - 24 Nov: NIST CSF 2.0 suggestions reviewed at subcategory level. See [NIST_MAPPING.md](NIST_MAPPING.md).
 - Through 24 November the only target interaction was scanning and reachability tests. Controlled validation on 24 November then ran selected Metasploit modules against the lab target, each executing read-only commands only (`id`, `uname -a`); no data was changed, no service stopped, no persistence added. See [VALIDATION.md](VALIDATION.md).
 

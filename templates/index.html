@@ -129,6 +129,29 @@
       {% else %}<div class="empty">No findings match those filters.</div>{% endif %}
     </section>
   {% endif %}
+
+  {% if web %}
+  <section class="panel" style="margin-top:22px">
+    <div class="panelhead"><h2>Web Application Findings <span class="muted">({{ web.findings|length }})</span></h2><span>{{ web.application }} · {{ web.tool }} · {{ web.assessed_at }}</span></div>
+    <div class="cards" style="padding:14px 18px 0">
+      {% for sev, css in [('CRITICAL','critical'),('HIGH','high'),('MEDIUM','medium'),('LOW','low')] %}
+      <div class="card {{ css }}"><label>{{ sev }}</label><strong>{{ web.severity_counts.get(sev,0) }}</strong></div>
+      {% endfor %}
+    </div>
+    <div class="tablewrap"><table><thead><tr><th>Priority</th><th>Severity</th><th>Finding</th><th>OWASP 2021</th><th>CWE</th><th>Endpoint</th><th>Suggested NIST CSF 2.0</th></tr></thead><tbody>
+      {% for f in web.findings %}<tr>
+        <td><span class="badge priority-{{ f.priority_band|lower }}">{{ f.priority_band }} · {{ f.priority_score }}</span></td>
+        <td><span class="badge {{ f.severity }}">{{ f.severity }}</span></td>
+        <td>{{ f.title }}<details><summary>Evidence</summary><small><strong>Request:</strong> {{ f.evidence_request }}<br><strong>Response:</strong> {{ f.evidence_response }}<br><strong>Fix:</strong> {{ f.remediation }}</small></details></td>
+        <td>{{ f.owasp_2021 }}</td>
+        <td class="mono">{{ f.cwe }}</td>
+        <td class="mono" style="font-size:12px">{{ f.endpoint }}</td>
+        <td class="nist-list">{% for n in f.nist_csf_suggestions %}<span title="{{ n.outcome }}"><strong>{{ n.code }}</strong></span>{% endfor %}</td>
+      </tr>{% endfor %}
+    </tbody></table></div>
+    <div style="padding:10px 18px;font-size:13px">Manual assessment of the team's own {{ web.application }} test instance at {{ web.target }}. Reproduce in Burp Suite by proxying the browser and replaying each request in Repeater.</div>
+  </section>
+  {% endif %}
 </main>
 <footer>Assessment data shown here comes from locally imported reports. Verify scanner findings before treating them as confirmed vulnerabilities.</footer>
 </body>

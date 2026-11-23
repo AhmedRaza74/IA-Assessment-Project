@@ -27,7 +27,7 @@ Build a local platform that imports scanner reports, groups findings by host/ser
 - Nessus web UI: `https://localhost:8844`. On 23 November the service was restarted after a stale PID file blocked startup, and plugin compilation started again; a fresh scan has not been run yet.
 - In GNS3, keep "Allow GNS3 to use any configured VirtualBox adapter" off on every VirtualBox node, and shut guests down from inside before using GNS3 Stop.
 - Credentials and private keys are stored under `D:\IA-Lab\Secrets`; do not copy those files into chat or source control.
-- Juice Shop image exists but host browser access has not been verified.
+- OWASP Juice Shop runs as a Docker container (`docker run -d --name juice-shop -p 3000:3000 bkimminich/juice-shop`) at `http://127.0.0.1:3000`. A manual web assessment (Burp Community) confirmed 4 findings; see [WEB_APPLICATION.md](WEB_APPLICATION.md). `web.py` loads them; `scripts/import_burp_xml.py` imports a Burp Pro XML export.
 
 ## Run locally
 

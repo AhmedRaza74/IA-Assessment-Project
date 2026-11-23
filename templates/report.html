@@ -164,7 +164,28 @@
     <tbody>{% for item in informational %}<tr><td class="num">{{ item.plugin_id }}</td><td>{{ item.name }}</td><td class="ports">{% if item.affected %}{% for a in item.affected %}{{ a.protocol }}/{{ a.port or 0 }}{% if not loop.last %}, {% endif %}{% endfor %}{% elif item.port %}{{ item.protocol }}/{{ item.port }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
   </table>
 
-  <h2>{{ n + 2 }}. Limitations</h2>
+  {% if web %}
+  <h2>{{ n + 2 }}. Web application assessment</h2>
+  <p>{{ web.application }} was assessed with {{ web.tool }} on {{ web.assessed_at }} at <span class="num">{{ web.target }}</span>, a controlled test application run by the team. {{ web.findings|length }} findings:
+    {% for sev in ['CRITICAL','HIGH','MEDIUM','LOW'] %}{{ web.severity_counts.get(sev,0) }} {{ sev|lower }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+  {% for f in web.findings %}
+  <section class="finding {{ f.severity }}">
+    <header><h3>{{ loop.index }}. {{ f.title }}</h3><span class="badge {{ f.severity }}">{{ f.severity }}</span></header>
+    <dl>
+      <dt>Priority</dt><dd>{{ f.priority_band }} · {{ f.priority_score }} <span class="muted">(severity estimate)</span></dd>
+      <dt>OWASP 2021</dt><dd>{{ f.owasp_2021 }}{% if f.cwe %} · <span class="num">{{ f.cwe }}</span>{% endif %}</dd>
+      <dt>Endpoint</dt><dd class="num">{{ f.endpoint }}</dd>
+      <dt>Impact</dt><dd>{{ f.impact }}</dd>
+      <dt>Evidence</dt><dd><pre>Request:  {{ f.evidence_request }}
+Response: {{ f.evidence_response }}</pre></dd>
+      <dt>Remediation</dt><dd>{{ f.remediation }}</dd>
+      <dt>NIST CSF 2.0 (suggested)</dt><dd>{% for nn in f.nist_csf_suggestions %}<div><strong>{{ nn.code }}</strong> {{ nn.outcome }}</div>{% endfor %}</dd>
+    </dl>
+  </section>
+  {% endfor %}
+  {% endif %}
+
+  <h2>{{ n + 3 if web else n + 2 }}. Limitations</h2>
   <ul>
     <li>Findings are scanner observations and have not been individually confirmed by manual testing.</li>
     <li>The scan was {{ 'unauthenticated' if 'Not authenticated' in report.scan_authentication else 'run with authentication not established by the imported report' }}; results reflect what was visible over the network at scan time. Services that were not running at scan time are not represented.</li>
