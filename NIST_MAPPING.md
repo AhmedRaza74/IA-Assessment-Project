@@ -68,3 +68,9 @@ Check the outcome wording against the official CSF 2.0 document before quoting i
 
 - Have a team member check the reviewed mappings independently before submission.
 - For new scans, add plugin-specific entries for any Low-or-higher finding that shows the "Keyword rule" basis.
+
+## ISO/IEC 27002 and SETA (added)
+
+Alongside NIST CSF 2.0, each finding is also mapped to the relevant **ISO/IEC 27002:2022** control(s) (for example 8.24 Use of cryptography, 8.8 Management of technical vulnerabilities, 8.3 Information access restriction), and human-factor findings carry a **SETA** (Security Education, Training and Awareness) recommendation mapped to ISO/IEC 27002 6.3 and NIST CSF PR.AT-01. The mapping lives in `risk_analysis.py` (`ISO_FOR_PROFILE`, `SETA_NOTES`) and is shown in the dashboard, the downloadable report and the CSV export. These pair the technical fixes with the standards and governance side of Information Assurance.
+
+Reference: ISO/IEC 27001:2022 (ISMS requirements) and ISO/IEC 27002:2022 (information security controls).

@@ -11,10 +11,35 @@ NIST_CSF_REFERENCE = (
     "https://doi.org/10.6028/NIST.CSWP.29"
 )
 
+ISO_REFERENCE = (
+    "ISO/IEC 27001:2022 (ISMS requirements) and ISO/IEC 27002:2022 "
+    "(information security controls)."
+)
+
+# ISO/IEC 27002:2022 controls used by the mappings below.
+ISO_CONTROLS = {
+    "5.7": "Threat intelligence",
+    "5.9": "Inventory of information and other associated assets",
+    "5.17": "Authentication information",
+    "6.3": "Information security awareness, education and training",
+    "8.3": "Information access restriction",
+    "8.5": "Secure authentication",
+    "8.7": "Protection against malware",
+    "8.8": "Management of technical vulnerabilities",
+    "8.9": "Configuration management",
+    "8.12": "Data leakage prevention",
+    "8.16": "Monitoring activities",
+    "8.20": "Networks security",
+    "8.22": "Segregation of networks",
+    "8.24": "Use of cryptography",
+    "8.28": "Secure coding",
+}
+
 NIST_CATEGORIES = {
     "ID.AM": "Asset Management",
     "ID.RA": "Risk Assessment",
     "PR.AA": "Identity Management, Authentication, and Access Control",
+    "PR.AT": "Awareness and Training",
     "PR.DS": "Data Security",
     "PR.PS": "Platform Security",
     "PR.IR": "Technology Infrastructure Resilience",
@@ -154,6 +179,62 @@ KEYWORD_PROFILES = (
 )
 
 
+# The ISO/IEC 27002:2022 control(s) that best fit each mapping profile.
+ISO_FOR_PROFILE: dict[str, tuple[str, ...]] = {
+    "possible_compromise": ("8.7", "8.16", "8.22"),
+    "unsupported_platform": ("8.8",),
+    "weak_key_material": ("8.24", "5.17"),
+    "weak_crypto_protocol": ("8.24",),
+    "untrusted_certificate": ("8.24",),
+    "weak_credential": ("8.5", "5.17"),
+    "excessive_share_access": ("8.3",),
+    "vulnerable_software": ("8.8",),
+    "vulnerable_software_exposed": ("8.8", "8.22"),
+    "insecure_configuration": ("8.9",),
+    "message_integrity": ("8.24",),
+    "information_disclosure": ("8.9", "8.12"),
+    "exposed_service": ("8.20", "8.22"),
+    "review": ("8.8",),
+    "informational": ("5.9",),
+}
+
+# Profiles with a human-factor element, where Security Education, Training and
+# Awareness (SETA) should accompany the technical fix.
+SETA_NOTES = {
+    "weak_credential": "Pair the technical fix with SETA: a strong-credential policy and user "
+    "awareness, so default or weak passwords are not reintroduced.",
+    "possible_compromise": "Pair remediation with SETA: incident-response awareness and training, "
+    "so staff recognise and report signs of compromise.",
+}
+
+
+def resolve_profile(plugin_id: str, name: str, severity: str) -> tuple[str, str]:
+    """Return the mapping profile key and the basis for choosing it."""
+    profile = PLUGIN_PROFILES.get(str(plugin_id))
+    if profile is not None:
+        return profile, "Reviewed mapping for this plugin"
+    if str(severity).upper() == "INFO":
+        return "informational", "Default for informational findings"
+    text = str(name).casefold()
+    profile = next((key for terms, key in KEYWORD_PROFILES if any(t in text for t in terms)), "review")
+    return profile, "Keyword rule on finding title (not individually reviewed)"
+
+
+def iso_suggestions(plugin_id: str, name: str, severity: str) -> list[dict[str, str]]:
+    """Return suggested ISO/IEC 27002:2022 controls for one finding."""
+    profile, _ = resolve_profile(plugin_id, name, severity)
+    return [{"code": c, "name": ISO_CONTROLS[c]} for c in ISO_FOR_PROFILE.get(profile, ("8.8",))]
+
+
+def seta_suggestion(plugin_id: str, name: str, severity: str) -> dict[str, str] | None:
+    """Return a SETA recommendation (ISO 27002 6.3 / NIST PR.AT-01) when human factors apply."""
+    profile, _ = resolve_profile(plugin_id, name, severity)
+    if profile not in SETA_NOTES:
+        return None
+    return {"iso": "6.3", "iso_name": ISO_CONTROLS["6.3"], "nist": "PR.AT-01",
+            "note": SETA_NOTES[profile]}
+
+
 def nist_suggestions(plugin_id: str, name: str, severity: str) -> list[dict[str, str]]:
     """Return suggested NIST CSF 2.0 subcategories for one finding.
 
@@ -162,13 +243,7 @@ def nist_suggestions(plugin_id: str, name: str, severity: str) -> list[dict[str,
     compliance assessment. ID.RA-01 applies to every scanner finding and is stated
     once in the report method rather than repeated per finding.
     """
-    profile, basis = PLUGIN_PROFILES.get(str(plugin_id)), "Reviewed mapping for this plugin"
-    if profile is None and severity.upper() == "INFO":
-        profile, basis = "informational", "Default for informational findings"
-    elif profile is None:
-        text = name.casefold()
-        profile = next((key for terms, key in KEYWORD_PROFILES if any(t in text for t in terms)), "review")
-        basis = "Keyword rule on finding title (not individually reviewed)"
+    profile, basis = resolve_profile(plugin_id, name, severity)
     codes, rationale = PROFILES[profile]
     return [
         {
@@ -232,9 +307,10 @@ def analyze_finding(finding: dict[str, Any]) -> dict[str, Any]:
     result["priority_score"] = score
     result["priority_band"] = priority_band(score)
     result["priority_basis"] = basis
-    result["nist_csf_suggestions"] = nist_suggestions(
-        str(result.get("plugin_id", "")), str(result.get("name", "")), str(result.get("severity", "INFO"))
-    )
+    pid, pname, psev = str(result.get("plugin_id", "")), str(result.get("name", "")), str(result.get("severity", "INFO"))
+    result["nist_csf_suggestions"] = nist_suggestions(pid, pname, psev)
+    result["iso_controls"] = iso_suggestions(pid, pname, psev)
+    result["seta"] = seta_suggestion(pid, pname, psev)
     result.setdefault("service", None)
     result.setdefault("port", None)
     result.setdefault("protocol", None)

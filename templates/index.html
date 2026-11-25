@@ -147,7 +147,7 @@
           <button type="submit">Filter</button>
         </form>
       </div>
-      {% if findings %}<div class="tablewrap"><table><thead><tr><th>Priority</th><th>Severity</th><th>Finding</th><th>Asset</th><th>Port / Service</th><th>Plugin ID</th><th>CVSS</th><th>Suggested NIST CSF 2.0 areas</th></tr></thead><tbody>
+      {% if findings %}<div class="tablewrap"><table><thead><tr><th>Priority</th><th>Severity</th><th>Finding</th><th>Asset</th><th>Port / Service</th><th>Plugin ID</th><th>CVSS</th><th>Suggested controls (NIST CSF 2.0 / ISO 27002)</th></tr></thead><tbody>
         {% for finding in findings %}<tr>
           <td><span class="badge priority-{{ finding.priority_band|lower }}">{{ finding.priority_band }} · {{ finding.priority_score }}</span><div class="muted" style="font-size:11px;margin-top:4px">{{ finding.priority_basis }}</div></td>
           <td><span class="badge {{ finding.severity }}">{{ finding.severity }}</span></td>
@@ -156,7 +156,7 @@
           <td class="mono">{% if finding.affected %}{% for a in finding.affected %}<div>{{ a.protocol }}/{{ a.port or 0 }}{% if a.service %} {{ a.service }}{% endif %}</div>{% endfor %}{% elif finding.port %}{{ finding.protocol or '' }}/{{ finding.port }}{% if finding.service %} {{ finding.service }}{% endif %}{% else %}—{% endif %}</td>
           <td class="mono">{{ finding.plugin_id }}</td>
           <td class="mono">{% if finding.cvss_v3 is not none %}{{ '%.1f'|format(finding.cvss_v3) }}<div class="muted" style="font-size:11px">v3.0</div>{% elif finding.cvss_v2 is not none %}{{ '%.1f'|format(finding.cvss_v2) }}<div class="muted" style="font-size:11px">v2.0</div>{% else %}N/A<div class="muted" style="font-size:11px">{{ 'Info, not scored' if finding.severity == 'INFO' else 'Not scored' }}</div>{% endif %}</td>
-          <td class="nist-list">{% for item in finding.nist_csf_suggestions %}<span title="{{ item.outcome }}"><strong>{{ item.code }}</strong> {{ item.category }}</span>{% endfor %}{% if finding.nist_csf_suggestions %}<details><summary>Why</summary><small>{{ finding.nist_csf_suggestions[0].rationale }}</small></details>{% endif %}</td>
+          <td class="nist-list">{% for item in finding.nist_csf_suggestions %}<span title="{{ item.outcome }}"><strong>{{ item.code }}</strong> {{ item.category }}</span>{% endfor %}{% if finding.iso_controls %}<span style="margin-top:5px"><strong>ISO 27002:</strong> {% for c in finding.iso_controls %}<span title="{{ c.name }}" style="display:inline">{{ c.code }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}{% if finding.seta %}<span title="{{ finding.seta.note }}"><strong>SETA</strong> · ISO 6.3 / NIST PR.AT-01</span>{% endif %}{% if finding.nist_csf_suggestions %}<details><summary>Why</summary><small>{{ finding.nist_csf_suggestions[0].rationale }}{% if finding.seta %}<br>{{ finding.seta.note }}{% endif %}</small></details>{% endif %}</td>
         </tr>{% endfor %}
       </tbody></table></div>
       <div class="pagination"><span class="muted">Page {{ page }} of {{ page_count }}</span><span>{% if page > 1 %}<a href="{{ url_for('dashboard',scan=report._file,severity=selected_severity,q=query,page=page-1) }}">← Previous</a>{% endif %}{% if page > 1 and page < page_count %} · {% endif %}{% if page < page_count %}<a href="{{ url_for('dashboard',scan=report._file,severity=selected_severity,q=query,page=page+1) }}">Next →</a>{% endif %}</span></div>

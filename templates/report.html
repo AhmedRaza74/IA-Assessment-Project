@@ -104,6 +104,7 @@
     {% if corr.nmap_scan or corr.discovery_scan %}<li>Network discovery: Nmap {{ (corr.nmap_scan or corr.discovery_scan).nmap_version }} from the scanner VM{% if corr.discovery_scan %}; host discovery <span class="num">{{ corr.discovery_scan.args.split('-oX')[0] }}{{ corr.discovery_scan.args.split()[-1] }}</span> ({{ corr.discovery_scan.scan_start }}){% endif %}{% if corr.nmap_scan %}; service scan of all TCP ports with version and OS detection ({{ corr.nmap_scan.scan_start }}){% endif %}. Nmap results are matched to Nessus by host and port.</li>{% endif %}
     <li>Priority score (0–100): CVSS v3.0 base score × 10 when Nessus provides a CVSS v3.0 score; otherwise a labelled estimate from the Nessus severity (Critical 95, High 80, Medium 55, Low 25, Info 0). A finding confirmed by validation gains 15 points (capped at 100), so exploitable issues rank above equally scored but unproven ones.</li>
     <li>NIST CSF 2.0 subcategories are suggestions to guide remediation review. Low-or-higher findings were mapped individually after reading the Nessus synopsis and output. They are not a control mapping or a compliance assessment.</li>
+    <li>Each finding is also mapped to ISO/IEC 27002:2022 control(s), and human-factor findings carry a SETA (Security Education, Training and Awareness) recommendation, so technical fixes are paired with governance and people controls — the standards and management side of Information Assurance.</li>
   </ul>
 
   {% if report.services %}
@@ -142,6 +143,8 @@
         {% for n in item.nist_csf_suggestions %}<div><strong>{{ n.code }}</strong> {{ n.outcome or n.category }}</div>{% endfor %}
         {% if item.nist_csf_suggestions %}<div>{{ item.nist_csf_suggestions[0].rationale }}</div>{% endif %}
       </dd>
+      {% if item.iso_controls %}<dt>ISO/IEC 27002 (suggested)</dt><dd>{% for c in item.iso_controls %}<div><strong>{{ c.code }}</strong> {{ c.name }}</div>{% endfor %}</dd>{% endif %}
+      {% if item.seta %}<dt>SETA</dt><dd>{{ item.seta.note }} <span class="muted">(ISO/IEC 27002 {{ item.seta.iso }}; NIST CSF {{ item.seta.nist }})</span></dd>{% endif %}
       {% if item.plugin_output %}<dt>Evidence</dt><dd><pre>{{ item.plugin_output|truncate(1200, true, ' …[truncated]') }}</pre></dd>{% endif %}
     </dl>
   </section>
@@ -177,7 +180,7 @@ Response: {{ f.evidence_response }}</pre></dd>
     <thead><tr><th>Subcategory</th><th>Category</th><th>Outcome</th><th>Findings</th></tr></thead>
     <tbody>{% for (code, name, outcome), total in nist_counts %}<tr><td class="num"><strong>{{ code }}</strong></td><td>{{ name }}</td><td>{{ outcome or '—' }}</td><td class="num">{{ total }}</td></tr>{% endfor %}</tbody>
   </table>
-  <p class="muted">Reference: {{ nist_reference }}</p>
+  <p class="muted">References: {{ nist_reference }} · {{ iso_reference }}</p>
 
   <h2>{{ n + 2 if web else n + 1 }}. Informational findings</h2>
   <table>

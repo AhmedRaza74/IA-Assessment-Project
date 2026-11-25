@@ -12,7 +12,7 @@ import re
 from flask import Flask, abort, make_response, render_template, request
 
 from correlation import correlate, load_nmap_scans
-from risk_analysis import NIST_CSF_REFERENCE, apply_context, enrich_report
+from risk_analysis import ISO_REFERENCE, NIST_CSF_REFERENCE, apply_context, enrich_report
 from validation import apply_validation, load_validations
 from compare import compare_reports
 from web import latest_web_assessment
@@ -159,7 +159,8 @@ def assessment_report():
         informational=[item for item in findings if item.get("severity") == "INFO"],
         nist_counts=sorted(nist_counts.items(), key=lambda pair: (-pair[1], pair[0][0])),
         generated=datetime.now().strftime("%d %B %Y, %H:%M"),
-        nist_reference=NIST_CSF_REFERENCE, web=latest_web_assessment(),
+        nist_reference=NIST_CSF_REFERENCE, iso_reference=ISO_REFERENCE,
+        web=latest_web_assessment(),
     )
     response = make_response(page)
     if request.args.get("download") == "1":
@@ -177,10 +178,12 @@ def export_csv():
     writer.writerow([
         "host", "severity", "priority_score", "priority_band", "priority_basis", "cvss_v3", "cvss_v2",
         "plugin_id", "name", "protocol", "port", "service", "validated", "validation_module",
-        "nist_csf_suggestions", "synopsis", "solution",
+        "nist_csf_suggestions", "iso_27002", "seta", "synopsis", "solution",
     ])
     for finding in ordered_findings(report):
         nist = "; ".join(f"{item['code']} {item['category']}" for item in finding.get("nist_csf_suggestions", []))
+        iso = "; ".join(f"{c['code']} {c['name']}" for c in finding.get("iso_controls", []))
+        seta = "yes" if finding.get("seta") else ""
         affected = finding.get("affected") or [{
             "protocol": finding.get("protocol"), "port": finding.get("port"), "service": finding.get("service")}]
         for place in affected:
@@ -192,7 +195,7 @@ def export_csv():
                 finding.get("plugin_id"), finding.get("name"), place.get("protocol") or "",
                 place.get("port") or "", place.get("service") or "",
                 "yes" if finding.get("validation") else "", (finding.get("validation") or {}).get("module", ""),
-                nist, finding.get("synopsis") or "", finding.get("solution") or "",
+                nist, iso, seta, finding.get("synopsis") or "", finding.get("solution") or "",
             ])
     response = make_response("﻿" + buffer.getvalue())  # BOM so Excel reads UTF-8
     response.headers["Content-Type"] = "text/csv; charset=utf-8"
