@@ -5,9 +5,28 @@ import json
 from pathlib import Path
 from typing import Any
 
+from risk_analysis import ISO_CONTROLS
+
 WEB_DIR = Path(__file__).resolve().parent / "data" / "web"
 
 SEVERITY_SCORE = {"CRITICAL": 95, "HIGH": 80, "MEDIUM": 55, "LOW": 25, "INFO": 0}
+
+# Suggested ISO/IEC 27002:2022 control(s) per OWASP Top 10 2021 category.
+OWASP_ISO = {
+    "A01": ("8.3",), "A02": ("8.24",), "A03": ("8.28",),
+    "A04": ("8.28",), "A05": ("8.9",), "A07": ("8.5", "5.17"),
+}
+# SETA note per OWASP category (pairs the fix with training/awareness).
+OWASP_SETA = {
+    "A01": "Support the fix with SETA: training on access control and secure handling of sensitive data.",
+    "A02": "Support the fix with SETA: training on correct use of cryptography.",
+    "A03": "Support the fix with SETA: secure-coding training for developers (input validation, parameterised queries).",
+    "A04": "Support the fix with SETA: secure-design and secure-coding training for developers.",
+    "A05": "Support the fix with SETA: training on secure configuration and hardening.",
+    "A07": "Support the fix with SETA: training on secure authentication and credential handling.",
+}
+SETA_DEFAULT = ("Support the fix with SETA: train developers and administrators on this class of "
+                "web weakness so it is prevented and not reintroduced.")
 
 # Suggested NIST CSF 2.0 subcategories per OWASP Top 10 2021 category.
 OWASP_NIST = {
@@ -42,6 +61,11 @@ def enrich_finding(finding: dict[str, Any]) -> dict[str, Any]:
     result["nist_csf_suggestions"] = [
         {"code": code, "outcome": outcome} for code, outcome in OWASP_NIST.get(category, [])
     ]
+    result["iso_controls"] = [
+        {"code": c, "name": ISO_CONTROLS[c]} for c in OWASP_ISO.get(category, ("8.28",))
+    ]
+    result["seta"] = {"iso": "6.3", "iso_name": ISO_CONTROLS["6.3"], "nist": "PR.AT-01",
+                      "note": OWASP_SETA.get(category, SETA_DEFAULT)}
     return result
 
 

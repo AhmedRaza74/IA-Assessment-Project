@@ -169,6 +169,8 @@
 Response: {{ f.evidence_response }}</pre></dd>
       <dt>Remediation</dt><dd>{{ f.remediation }}</dd>
       <dt>NIST CSF 2.0 (suggested)</dt><dd>{% for nn in f.nist_csf_suggestions %}<div><strong>{{ nn.code }}</strong> {{ nn.outcome }}</div>{% endfor %}</dd>
+      {% if f.iso_controls %}<dt>ISO/IEC 27002 (suggested)</dt><dd>{% for c in f.iso_controls %}<div><strong>{{ c.code }}</strong> {{ c.name }}</div>{% endfor %}</dd>{% endif %}
+      {% if f.seta %}<dt>SETA</dt><dd>{{ f.seta.note }} <span class="muted">(ISO/IEC 27002 {{ f.seta.iso }}; NIST CSF {{ f.seta.nist }})</span></dd>{% endif %}
     </dl>
   </section>
   {% endfor %}

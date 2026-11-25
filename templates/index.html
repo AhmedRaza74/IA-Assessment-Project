@@ -118,7 +118,7 @@
         <div class="card {{ css }}"><label>{{ sev }}</label><strong>{{ web.severity_counts.get(sev,0) }}</strong></div>
         {% endfor %}
       </div>
-      <div class="tablewrap"><table><thead><tr><th>Priority</th><th>Severity</th><th>Finding</th><th>OWASP 2021</th><th>CWE</th><th>Endpoint</th><th>Suggested NIST CSF 2.0</th></tr></thead><tbody>
+      <div class="tablewrap"><table><thead><tr><th>Priority</th><th>Severity</th><th>Finding</th><th>OWASP 2021</th><th>CWE</th><th>Endpoint</th><th>Suggested controls (NIST CSF 2.0 / ISO 27002)</th></tr></thead><tbody>
         {% for f in web.findings %}<tr>
           <td><span class="badge priority-{{ f.priority_band|lower }}">{{ f.priority_band }} · {{ f.priority_score }}</span></td>
           <td><span class="badge {{ f.severity }}">{{ f.severity }}</span></td>
@@ -126,7 +126,7 @@
           <td>{{ f.owasp_2021 }}</td>
           <td class="mono">{{ f.cwe }}</td>
           <td class="mono" style="font-size:12px">{{ f.endpoint }}</td>
-          <td class="nist-list">{% for n in f.nist_csf_suggestions %}<span title="{{ n.outcome }}"><strong>{{ n.code }}</strong></span>{% endfor %}</td>
+          <td class="nist-list">{% for n in f.nist_csf_suggestions %}<span title="{{ n.outcome }}"><strong>{{ n.code }}</strong></span>{% endfor %}{% if f.iso_controls %}<span><strong>ISO 27002:</strong> {% for c in f.iso_controls %}<span title="{{ c.name }}" style="display:inline">{{ c.code }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}{% if f.seta %}<span title="{{ f.seta.note }}"><strong>SETA</strong> · ISO 6.3 / NIST PR.AT-01</span>{% endif %}</td>
         </tr>{% endfor %}
       </tbody></table></div>
     </section>
