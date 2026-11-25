@@ -198,13 +198,39 @@ ISO_FOR_PROFILE: dict[str, tuple[str, ...]] = {
     "informational": ("5.9",),
 }
 
-# Profiles with a human-factor element, where Security Education, Training and
-# Awareness (SETA) should accompany the technical fix.
+# Security Education, Training and Awareness (SETA) note per profile. Every finding
+# carries a SETA recommendation so the technical fix is paired with people/training
+# controls (ISO/IEC 27002 6.3; NIST CSF PR.AT-01).
+SETA_DEFAULT = ("Support the fix with SETA: train administrators and users on this class of "
+                "weakness so it is recognised, remediated and not reintroduced.")
 SETA_NOTES = {
     "weak_credential": "Pair the technical fix with SETA: a strong-credential policy and user "
     "awareness, so default or weak passwords are not reintroduced.",
     "possible_compromise": "Pair remediation with SETA: incident-response awareness and training, "
     "so staff recognise and report signs of compromise.",
+    "unsupported_platform": "Support the fix with SETA: administrator training on asset lifecycle "
+    "and timely upgrade of end-of-life software.",
+    "weak_key_material": "Support the fix with SETA: training on secure key generation, management "
+    "and rotation.",
+    "weak_crypto_protocol": "Support the fix with SETA: training on secure TLS/SSH configuration and "
+    "retiring weak protocols and ciphers.",
+    "untrusted_certificate": "Support the fix with SETA: training on certificate management and trust.",
+    "excessive_share_access": "Support the fix with SETA: training on least-privilege access and a "
+    "data-sharing policy.",
+    "vulnerable_software": "Support the fix with SETA: training on patch management and tracking "
+    "technical vulnerabilities.",
+    "vulnerable_software_exposed": "Support the fix with SETA: training on patching and restricting "
+    "exposed services.",
+    "insecure_configuration": "Support the fix with SETA: training on secure configuration and "
+    "hardening baselines.",
+    "message_integrity": "Support the fix with SETA: training on enforcing signing and integrity "
+    "controls.",
+    "information_disclosure": "Support the fix with SETA: training on minimising unnecessary "
+    "information exposure.",
+    "exposed_service": "Support the fix with SETA: training on attack-surface reduction and network "
+    "segmentation.",
+    "review": "Support with SETA: training staff on validating and acting on scanner findings.",
+    "informational": "Support with SETA: keep administrators aware of the asset and service inventory.",
 }
 
 
@@ -226,13 +252,11 @@ def iso_suggestions(plugin_id: str, name: str, severity: str) -> list[dict[str, 
     return [{"code": c, "name": ISO_CONTROLS[c]} for c in ISO_FOR_PROFILE.get(profile, ("8.8",))]
 
 
-def seta_suggestion(plugin_id: str, name: str, severity: str) -> dict[str, str] | None:
-    """Return a SETA recommendation (ISO 27002 6.3 / NIST PR.AT-01) when human factors apply."""
+def seta_suggestion(plugin_id: str, name: str, severity: str) -> dict[str, str]:
+    """Return a SETA recommendation (ISO 27002 6.3 / NIST PR.AT-01) for the finding."""
     profile, _ = resolve_profile(plugin_id, name, severity)
-    if profile not in SETA_NOTES:
-        return None
     return {"iso": "6.3", "iso_name": ISO_CONTROLS["6.3"], "nist": "PR.AT-01",
-            "note": SETA_NOTES[profile]}
+            "note": SETA_NOTES.get(profile, SETA_DEFAULT)}
 
 
 def nist_suggestions(plugin_id: str, name: str, severity: str) -> list[dict[str, str]]:
