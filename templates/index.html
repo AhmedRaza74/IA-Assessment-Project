@@ -126,7 +126,7 @@
           <td>{{ f.owasp_2021 }}</td>
           <td class="mono">{{ f.cwe }}</td>
           <td class="mono" style="font-size:12px">{{ f.endpoint }}</td>
-          <td class="nist-list">{% for n in f.nist_csf_suggestions %}<span title="{{ n.outcome }}"><strong>{{ n.code }}</strong></span>{% endfor %}{% if f.iso_controls %}<span><strong>ISO 27002:</strong> {% for c in f.iso_controls %}<span title="{{ c.name }}" style="display:inline">{{ c.code }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}{% if f.seta %}<span title="{{ f.seta.note }}"><strong>SETA</strong> · ISO 6.3 / NIST PR.AT-01</span>{% endif %}</td>
+          <td class="nist-list">{% for n in f.nist_csf_suggestions %}<span title="{{ n.outcome }}"><strong>{{ n.code }}</strong></span>{% endfor %}{% if f.iso_controls %}<span><strong>ISO 27002:</strong> {% for c in f.iso_controls %}<span title="{{ c.name }}" style="display:inline">{{ c.code }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}{% if f.seta %}<span title="{{ f.seta.note }}"><strong>SETA</strong> · ISO 6.3 / NIST PR.AT-01</span>{% endif %}{% if f.seta %}<details><summary>Why</summary><small>{{ f.remediation }}<br>{{ f.seta.note }}</small></details>{% endif %}</td>
         </tr>{% endfor %}
       </tbody></table></div>
     </section>
