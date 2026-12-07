@@ -8,3 +8,4 @@ reports/
 tmp/
 *.log
 .vs/
+PROJECT_HANDOFF.md
